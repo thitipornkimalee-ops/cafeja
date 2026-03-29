@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: cafe
+    // Document ID: productId
+    // Fields:
+    //   - title: string (required, min 1, max 100)
+    //   - price: number (required, positive)
+    //   - unit: string (required, min 1, max 20)
+    //   - detail: string (optional, max 500)
+    //   - image: string (required, valid URL)
+    //   - status: string (required, enum: ['In Stock', 'Sold Out'])
+    //   - category: string (required, enum: ['กาแฟ', 'ชา', 'เบเกอรี่', 'ของหวาน'])
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      let adminEmails = ["1parn2j3nan@gmail.com", "t@gmail.com"];
+      return isAuthenticated() && 
+        (request.auth.token.email in adminEmails); // Removed email_verified for easier access during dev
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['title', 'price', 'unit', 'image', 'status', 'category', 'stock']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 100 &&
+             data.price is number && data.price >= 0 &&
+             data.stock is number && data.stock >= 0 &&
+             data.unit is string && data.unit.size() > 0 && data.unit.size() <= 20 &&
+             data.image is string && (data.image.size() == 0 || data.image.matches("^https?://.*")) &&
+             data.status in ['In Stock', 'Sold Out'] &&
+             data.category in ['กาแฟ', 'ชา', 'เบเกอรี่', 'ของหวาน'] &&
+             (!('detail' in data) || (data.detail is string && data.detail.size() <= 500));
+    }
+
+    function isStockUpdateOnly() {
+      // Check if only 'stock' and 'status' are being modified
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'status']) &&
+             request.resource.data.stock is number && request.resource.data.stock >= 0 &&
+             request.resource.data.status in ['In Stock', 'Sold Out'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /cafe/{productId} {
+      // Allow all authenticated users to read products
+      allow read: if isAuthenticated();
+      
+      // Only admins can create or delete products
+      allow create: if isAdmin() && isValidProduct(request.resource.data);
+      allow delete: if isAdmin();
+
+      // Admins can update anything, others can only update stock/status (checkout)
+      allow update: if (isAdmin() && isValidProduct(request.resource.data)) || 
+                      (isAuthenticated() && isStockUpdateOnly());
+    }
+
+    match /stock_logs/{logId} {
+      // Only admins can read or create stock logs
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

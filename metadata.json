@@ -1,0 +1,5 @@
+{
+  "name": "Cafe 55 POS System",
+  "description": "A professional POS system for Cafe 55 with product management and Firebase integration.",
+  "requestFramePermissions": ["camera"]
+}

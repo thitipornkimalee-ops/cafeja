@@ -1,0 +1,43 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A product available for sale in the cafe.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The name of the product." },
+        "price": { "type": "number", "description": "The price of the product in THB." },
+        "unit": { "type": "string", "description": "The unit of measurement (e.g., แก้ว, ชิ้น)." },
+        "detail": { "type": "string", "description": "A detailed description of the product." },
+        "image": { "type": "string", "description": "The URL of the product image on Cloudinary." },
+        "status": { "type": "string", "enum": ["In Stock", "Sold Out"], "description": "The availability status of the product." },
+        "category": { "type": "string", "enum": ["กาแฟ", "ชา", "เบเกอรี่", "ของหวาน"], "description": "The category of the product." },
+        "stock": { "type": "number", "description": "The current stock quantity of the product." }
+      },
+      "required": ["title", "price", "unit", "image", "status", "category", "stock"]
+    },
+    "StockLog": {
+      "title": "StockLog",
+      "description": "A record of stock added to a product.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "description": "The ID of the product." },
+        "productTitle": { "type": "string", "description": "The title of the product at the time of logging." },
+        "amount": { "type": "number", "description": "The amount of stock added." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the stock was added." },
+        "addedBy": { "type": "string", "description": "The email of the user who added the stock." }
+      },
+      "required": ["productId", "productTitle", "amount", "timestamp", "addedBy"]
+    }
+  },
+  "firestore": {
+    "/cafe/{productId}": {
+      "schema": "Product",
+      "description": "Collection of cafe products."
+    },
+    "/stock_logs/{logId}": {
+      "schema": "StockLog",
+      "description": "Logs of stock additions."
+    }
+  }
+}
